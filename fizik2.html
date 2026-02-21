@@ -1,0 +1,1548 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fizik 2 - Elektrik & Manyetizma Simülasyonları</title>
+    <style>
+        :root {
+            --primary: #1a1a2e;
+            --secondary: #16213e;
+            --accent: #0f3460;
+            --highlight: #e94560;
+            --text: #eee;
+            --card-bg: #16213e;
+            --success: #00d2ff;
+            --warning: #f9a825;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--primary);
+            color: var(--text);
+            min-height: 100vh;
+        }
+        /* NAVBAR */
+        .navbar {
+            background: var(--secondary);
+            padding: 15px 30px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 2px solid var(--accent);
+            position: sticky; top: 0; z-index: 100;
+        }
+        .navbar h1 {
+            font-size: 1.4rem;
+            background: linear-gradient(135deg, var(--success), var(--highlight));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .nav-tabs {
+            display: flex; gap: 5px; flex-wrap: wrap;
+        }
+        .nav-tabs button {
+            background: var(--accent);
+            color: var(--text);
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.3s;
+        }
+        .nav-tabs button:hover, .nav-tabs button.active {
+            background: var(--highlight);
+            transform: translateY(-2px);
+        }
+        /* SECTIONS */
+        .sim-section {
+            display: none;
+            padding: 30px;
+            max-width: 1200px;
+            margin: 0 auto;
+            animation: fadeIn 0.4s ease;
+        }
+        .sim-section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .section-title {
+            font-size: 1.6rem;
+            margin-bottom: 10px;
+            color: var(--success);
+        }
+        .section-desc {
+            margin-bottom: 20px;
+            color: #aaa;
+            line-height: 1.6;
+        }
+        /* CANVAS & CONTROLS */
+        .sim-container {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .canvas-wrap {
+            flex: 1;
+            min-width: 400px;
+            background: #0d1117;
+            border-radius: 12px;
+            border: 1px solid #333;
+            overflow: hidden;
+            position: relative;
+        }
+        .canvas-wrap canvas {
+            display: block;
+            width: 100%;
+            cursor: crosshair;
+        }
+        .controls {
+            width: 280px;
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid #333;
+        }
+        .controls h3 {
+            color: var(--success);
+            margin-bottom: 15px;
+            font-size: 1rem;
+        }
+        .control-group {
+            margin-bottom: 15px;
+        }
+        .control-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 0.85rem;
+            color: #bbb;
+        }
+        .control-group input[type="range"] {
+            width: 100%;
+            accent-color: var(--highlight);
+        }
+        .control-group .value-display {
+            text-align: right;
+            font-size: 0.8rem;
+            color: var(--success);
+            font-family: monospace;
+        }
+        .control-group select, .control-group input[type="number"] {
+            width: 100%;
+            padding: 6px 10px;
+            background: var(--primary);
+            color: var(--text);
+            border: 1px solid #444;
+            border-radius: 6px;
+            font-size: 0.85rem;
+        }
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+            margin-right: 5px;
+            margin-bottom: 5px;
+        }
+        .btn-primary { background: var(--highlight); color: #fff; }
+        .btn-secondary { background: var(--accent); color: #fff; }
+        .btn:hover { transform: scale(1.05); filter: brightness(1.2); }
+        .info-box {
+            background: rgba(0,210,255,0.08);
+            border-left: 3px solid var(--success);
+            padding: 12px 15px;
+            border-radius: 0 8px 8px 0;
+            margin-top: 15px;
+            font-size: 0.85rem;
+            line-height: 1.5;
+            color: #ccc;
+        }
+        .info-box strong { color: var(--success); }
+        .formula {
+            background: rgba(233,69,96,0.1);
+            border: 1px solid rgba(233,69,96,0.3);
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            font-family: 'Cambria Math', 'Times New Roman', serif;
+            font-size: 1.1rem;
+            text-align: center;
+            color: #ffd;
+        }
+        /* HERO */
+        .hero {
+            text-align: center;
+            padding: 60px 30px;
+        }
+        .hero h2 {
+            font-size: 2.2rem;
+            background: linear-gradient(135deg, var(--success), var(--highlight));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 15px;
+        }
+        .hero p { color: #aaa; max-width: 600px; margin: 0 auto 30px; line-height: 1.7; }
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 25px;
+            border: 1px solid #333;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: left;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            border-color: var(--highlight);
+            box-shadow: 0 10px 30px rgba(233,69,96,0.2);
+        }
+        .card .icon { font-size: 2rem; margin-bottom: 10px; }
+        .card h3 { color: var(--success); margin-bottom: 8px; font-size: 1rem; }
+        .card p { color: #888; font-size: 0.85rem; line-height: 1.5; }
+        .checkbox-group { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+        .checkbox-group input { accent-color: var(--highlight); }
+        @media (max-width: 768px) {
+            .sim-container { flex-direction: column; }
+            .controls { width: 100%; }
+            .canvas-wrap { min-width: 100%; }
+            .nav-tabs { gap: 3px; }
+            .nav-tabs button { padding: 6px 10px; font-size: 0.75rem; }
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <h1>⚡ Fizik 2 Simülasyonları</h1>
+    <div class="nav-tabs">
+        <button class="active" onclick="showSection('home')">Ana Sayfa</button>
+        <button onclick="showSection('coulomb')">Coulomb Yasası</button>
+        <button onclick="showSection('efield')">Elektrik Alan</button>
+        <button onclick="showSection('potential')">Elektrik Potansiyel</button>
+        <button onclick="showSection('capacitor')">Kondansatör</button>
+        <button onclick="showSection('ohm')">Ohm Yasası</button>
+        <button onclick="showSection('magnetic')">Manyetik Alan</button>
+        <button onclick="showSection('faraday')">Faraday Yasası</button>
+    </div>
+</nav>
+
+<!-- ===================== ANA SAYFA ===================== -->
+<section id="home" class="sim-section active">
+    <div class="hero">
+        <h2>Elektrik & Manyetizma</h2>
+        <p>Üniversite Fizik 2 dersinin temel konularını interaktif simülasyonlarla keşfedin. Parametreleri değiştirin, sonuçları gerçek zamanlı gözlemleyin.</p>
+        <div class="card-grid">
+            <div class="card" onclick="showSection('coulomb')">
+                <div class="icon">🔋</div>
+                <h3>Coulomb Yasası</h3>
+                <p>İki yük arasındaki elektriksel kuvveti hesaplayın ve görselleştirin.</p>
+            </div>
+            <div class="card" onclick="showSection('efield')">
+                <div class="icon">⚡</div>
+                <h3>Elektrik Alan</h3>
+                <p>Nokta yükler etrafındaki elektrik alan çizgilerini inceleyin.</p>
+            </div>
+            <div class="card" onclick="showSection('potential')">
+                <div class="icon">🌊</div>
+                <h3>Elektrik Potansiyel</h3>
+                <p>Potansiyel enerji yüzeylerini ve eşpotansiyel çizgilerini görün.</p>
+            </div>
+            <div class="card" onclick="showSection('capacitor')">
+                <div class="icon">🔌</div>
+                <h3>Kondansatör</h3>
+                <p>Paralel plakalı kondansatörün çalışma prensibini simüle edin.</p>
+            </div>
+            <div class="card" onclick="showSection('ohm')">
+                <div class="icon">💡</div>
+                <h3>Ohm Yasası & Devre</h3>
+                <p>Basit devrelerde voltaj, akım ve direnç ilişkisini keşfedin.</p>
+            </div>
+            <div class="card" onclick="showSection('magnetic')">
+                <div class="icon">🧲</div>
+                <h3>Manyetik Alan</h3>
+                <p>Akım taşıyan telden oluşan manyetik alanı görselleştirin.</p>
+            </div>
+            <div class="card" onclick="showSection('faraday')">
+                <div class="icon">🔄</div>
+                <h3>Faraday Yasası</h3>
+                <p>Elektromanyetik indüksiyon ve değişen akının etkisini simüle edin.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ===================== COULOMB YASASI ===================== -->
+<section id="coulomb" class="sim-section">
+    <h2 class="section-title">Coulomb Yasası Simülasyonu</h2>
+    <p class="section-desc">İki nokta yük arasındaki elektriksel kuvveti hesaplar. Yükleri sürükleyerek konumlarını değiştirebilirsiniz.</p>
+    <div class="formula">F = k · |q₁ · q₂| / r² &nbsp;&nbsp; (k = 8.99 × 10⁹ N·m²/C²)</div>
+    <div class="sim-container">
+        <div class="canvas-wrap">
+            <canvas id="coulombCanvas" width="700" height="450"></canvas>
+        </div>
+        <div class="controls">
+            <h3>Parametreler</h3>
+            <div class="control-group">
+                <label>Yük 1 (q₁)</label>
+                <input type="range" id="q1" min="-10" max="10" value="5" step="0.5" oninput="updateCoulomb()">
+                <div class="value-display" id="q1val">5.0 μC</div>
+            </div>
+            <div class="control-group">
+                <label>Yük 2 (q₂)</label>
+                <input type="range" id="q2" min="-10" max="10" value="-3" step="0.5" oninput="updateCoulomb()">
+                <div class="value-display" id="q2val">-3.0 μC</div>
+            </div>
+            <div class="control-group">
+                <label>Mesafe (r)</label>
+                <input type="range" id="dist" min="0.5" max="5" value="2" step="0.1" oninput="updateCoulomb()">
+                <div class="value-display" id="distval">2.0 m</div>
+            </div>
+            <div class="info-box" id="coulombResult">
+                <strong>Kuvvet:</strong> Hesaplanıyor...
+            </div>
+            <div class="info-box">
+                <strong>İpucu:</strong> Aynı işaretli yükler itişir (→←), zıt işaretli yükler çekilir (←→). Kuvvet vektörlerini canvas üzerinde gözlemleyin.
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ===================== ELEKTRİK ALAN ===================== -->
+<section id="efield" class="sim-section">
+    <h2 class="section-title">Elektrik Alan Simülasyonu</h2>
+    <p class="section-desc">Nokta yüklerin oluşturduğu elektrik alan çizgilerini görselleştirin. Canvas üzerine tıklayarak yük ekleyin.</p>
+    <div class="formula">E = k · q / r² &nbsp;&nbsp; (Vektörel toplam)</div>
+    <div class="sim-container">
+        <div class="canvas-wrap">
+            <canvas id="efieldCanvas" width="700" height="500"></canvas>
+        </div>
+        <div class="controls">
+            <h3>Yük Ekleme</h3>
+            <div class="control-group">
+                <label>Yük Değeri</label>
+                <input type="range" id="efieldQ" min="-8" max="8" value="3" step="1" oninput="document.getElementById('efieldQval').textContent=this.value+' μC'">
+                <div class="value-display" id="efieldQval">3 μC</div>
+            </div>
+            <div class="checkbox-group">
+                <input type="checkbox" id="showFieldLines" checked onchange="drawEField()">
+                <label>Alan Çizgileri</label>
+            </div>
+            <div class="checkbox-group">
+                <input type="checkbox" id="showFieldVectors" onchange="drawEField()">
+                <label>Alan Vektörleri (Grid)</label>
+            </div>
+            <button class="btn btn-primary" onclick="clearEFieldCharges()">Temizle</button>
+            <button class="btn btn-secondary" onclick="addDipole()">Dipol Ekle</button>
+            <div class="info-box">
+                <strong>Kullanım:</strong> Canvas'a tıklayarak seçili değerde yük ekleyin. Pozitif yüklerin çizgileri dışarı, negatif yüklerin çizgileri içeri doğrudur.
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ===================== ELEKTRİK POTANSİYEL ===================== -->
+<section id="potential" class="sim-section">
+    <h2 class="section-title">Elektrik Potansiyel Simülasyonu</h2>
+    <p class="section-desc">Nokta yüklerin oluşturduğu elektrik potansiyel haritasını renk kodlamasıyla görselleştirin.</p>
+    <div class="formula">V = k · q / r &nbsp;&nbsp; (Skaler toplam)</div>
+    <div class="sim-container">
+        <div class="canvas-wrap">
+            <canvas id="potentialCanvas" width="700" height="500"></canvas>
+        </div>
+        <div class="controls">
+            <h3>Yük Ekleme</h3>
+            <div class="control-group">
+                <label>Yük Değeri</label>
+                <input type="range" id="potQ" min="-8" max="8" value="5" step="1" oninput="document.getElementById('potQval').textContent=this.value+' μC'">
+                <div class="value-display" id="potQval">5 μC</div>
+            </div>
+            <div class="checkbox-group">
+                <input type="checkbox" id="showEquipotential" checked onchange="drawPotential()">
+                <label>Eşpotansiyel Çizgileri</label>
+            </div>
+            <button class="btn btn-primary" onclick="clearPotCharges()">Temizle</button>
+            <button class="btn btn-secondary" onclick="addPotDipole()">Dipol Ekle</button>
+            <div class="info-box">
+                <strong>Renk Skalası:</strong> Kırmızı = Yüksek potansiyel (+), Mavi = Düşük potansiyel (-), Siyah = Sıfır potansiyel.
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ===================== KONDANSATÖR ===================== -->
+<section id="capacitor" class="sim-section">
+    <h2 class="section-title">Paralel Plakalı Kondansatör</h2>
+    <p class="section-desc">Paralel plakalı kondansatörün kapasitans, elektrik alan ve depolanan enerjiyi görselleştirin.</p>
+    <div class="formula">C = ε₀ · εᵣ · A / d &nbsp;&nbsp;&nbsp; E = V / d &nbsp;&nbsp;&nbsp; U = ½CV²</div>
+    <div class="sim-container">
+        <div class="canvas-wrap">
+            <canvas id="capacitorCanvas" width="700" height="450"></canvas>
+        </div>
+        <div class="controls">
+            <h3>Parametreler</h3>
+            <div class="control-group">
+                <label>Plaka Alanı (A)</label>
+                <input type="range" id="capArea" min="0.01" max="0.5" value="0.1" step="0.01" oninput="updateCapacitor()">
+                <div class="value-display" id="capAreaVal">0.10 m²</div>
+            </div>
+            <div class="control-group">
+                <label>Plakalar Arası Mesafe (d)</label>
+                <input type="range" id="capDist" min="0.001" max="0.05" value="0.01" step="0.001" oninput="updateCapacitor()">
+                <div class="value-display" id="capDistVal">0.010 m</div>
+            </div>
+            <div class="control-group">
+                <label>Voltaj (V)</label>
+                <input type="range" id="capVoltage" min="1" max="1000" value="100" step="1" oninput="updateCapacitor()">
+                <div class="value-display" id="capVoltVal">100 V</div>
+            </div>
+            <div class="control-group">
+                <label>Dielektrik Sabiti (εᵣ)</label>
+                <select id="capDielectric" onchange="updateCapacitor()">
+                    <option value="1">Vakum (1.0)</option>
+                    <option value="1.0006">Hava (1.0006)</option>
+                    <option value="2.1">Teflon (2.1)</option>
+                    <option value="3.4">Kağıt (3.4)</option>
+                    <option value="4.5">Cam (4.5)</option>
+                    <option value="80">Su (80)</option>
+                </select>
+            </div>
+            <div class="info-box" id="capResult">Hesaplanıyor...</div>
+        </div>
+    </div>
+</section>
+
+<!-- ===================== OHM YASASI ===================== -->
+<section id="ohm" class="sim-section">
+    <h2 class="section-title">Ohm Yasası & Basit Devre</h2>
+    <p class="section-desc">Basit bir devrede voltaj, akım ve direnç ilişkisini görselleştirin. Elektron akışını gözlemleyin.</p>
+    <div class="formula">V = I · R &nbsp;&nbsp;&nbsp; P = V · I = I²R = V²/R</div>
+    <div class="sim-container">
+        <div class="canvas-wrap">
+            <canvas id="ohmCanvas" width="700" height="450"></canvas>
+        </div>
+        <div class="controls">
+            <h3>Devre Parametreleri</h3>
+            <div class="control-group">
+                <label>Voltaj (V)</label>
+                <input type="range" id="ohmV" min="0" max="24" value="12" step="0.5" oninput="updateOhm()">
+                <div class="value-display" id="ohmVval">12.0 V</div>
+            </div>
+            <div class="control-group">
+                <label>Direnç (R)</label>
+                <input type="range" id="ohmR" min="1" max="100" value="10" step="1" oninput="updateOhm()">
+                <div class="value-display" id="ohmRval">10 Ω</div>
+            </div>
+            <div class="info-box" id="ohmResult">Hesaplanıyor...</div>
+            <div class="info-box">
+                <strong>Gözlem:</strong> Voltajı artırdıkça elektronlar daha hızlı akar. Direnci artırdıkça akım azalır ve elektronlar yavaşlar.
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ===================== MANYETİK ALAN ===================== -->
+<section id="magnetic" class="sim-section">
+    <h2 class="section-title">Manyetik Alan Simülasyonu</h2>
+    <p class="section-desc">Akım taşıyan düz bir tel ve bobinin oluşturduğu manyetik alanı görselleştirin.</p>
+    <div class="formula">B = μ₀I / (2πr) &nbsp;&nbsp; (Düz tel) &nbsp;&nbsp;&nbsp; B = μ₀nI &nbsp;&nbsp; (Solenoid)</div>
+    <div class="sim-container">
+        <div class="canvas-wrap">
+            <canvas id="magneticCanvas" width="700" height="500"></canvas>
+        </div>
+        <div class="controls">
+            <h3>Parametreler</h3>
+            <div class="control-group">
+                <label>Mod</label>
+                <select id="magMode" onchange="updateMagnetic()">
+                    <option value="wire">Düz Tel</option>
+                    <option value="solenoid">Solenoid</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label>Akım (I)</label>
+                <input type="range" id="magI" min="-20" max="20" value="10" step="0.5" oninput="updateMagnetic()">
+                <div class="value-display" id="magIval">10.0 A</div>
+            </div>
+            <div class="control-group" id="magTurnsGroup">
+                <label>Sarım Sayısı (n) - Solenoid</label>
+                <input type="range" id="magN" min="10" max="500" value="100" step="10" oninput="updateMagnetic()">
+                <div class="value-display" id="magNval">100 sarım/m</div>
+            </div>
+            <div class="info-box" id="magResult">Hesaplanıyor...</div>
+            <div class="info-box">
+                <strong>Sağ El Kuralı:</strong> Başparmağınız akım yönünü gösterirken, parmaklarınızın kıvrıldığı yön manyetik alan yönüdür.
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ===================== FARADAY YASASI ===================== -->
+<section id="faraday" class="sim-section">
+    <h2 class="section-title">Faraday'ın İndüksiyon Yasası</h2>
+    <p class="section-desc">Bir mıknatısı bobine yaklaştırıp uzaklaştırarak indüksiyon EMK'sını gözlemleyin.</p>
+    <div class="formula">EMK = -N · dΦ/dt &nbsp;&nbsp;&nbsp; Φ = B · A · cos(θ)</div>
+    <div class="sim-container">
+        <div class="canvas-wrap">
+            <canvas id="faradayCanvas" width="700" height="450"></canvas>
+        </div>
+        <div class="controls">
+            <h3>Parametreler</h3>
+            <div class="control-group">
+                <label>Sarım Sayısı (N)</label>
+                <input type="range" id="farN" min="1" max="200" value="50" step="1" oninput="updateFaraday()">
+                <div class="value-display" id="farNval">50</div>
+            </div>
+            <div class="control-group">
+                <label>Mıknatıs Gücü</label>
+                <input type="range" id="farB" min="0.1" max="2" value="0.5" step="0.1" oninput="updateFaraday()">
+                <div class="value-display" id="farBval">0.5 T</div>
+            </div>
+            <div class="control-group">
+                <label>Mıknatıs Hızı</label>
+                <input type="range" id="farSpeed" min="0.5" max="5" value="2" step="0.5" oninput="updateFaraday()">
+                <div class="value-display" id="farSpeedVal">2.0x</div>
+            </div>
+            <button class="btn btn-primary" id="farPlayBtn" onclick="toggleFaraday()">▶ Başlat</button>
+            <button class="btn btn-secondary" onclick="resetFaraday()">↺ Sıfırla</button>
+            <div class="info-box" id="farResult">EMK: 0 V</div>
+            <div class="info-box">
+                <strong>Lenz Yasası:</strong> İndüklenen akım, onu oluşturan akı değişimine karşı koyacak yönde akar.
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+// ===================== NAVİGASYON =====================
+function showSection(id) {
+    document.querySelectorAll('.sim-section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-tabs button').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    const tabs = document.querySelectorAll('.nav-tabs button');
+    const tabMap = ['home','coulomb','efield','potential','capacitor','ohm','magnetic','faraday'];
+    const idx = tabMap.indexOf(id);
+    if (idx >= 0) tabs[idx].classList.add('active');
+    // Initialize simulations
+    if (id === 'coulomb') updateCoulomb();
+    if (id === 'efield') drawEField();
+    if (id === 'potential') drawPotential();
+    if (id === 'capacitor') updateCapacitor();
+    if (id === 'ohm') { updateOhm(); startOhmAnimation(); }
+    if (id === 'magnetic') updateMagnetic();
+    if (id === 'faraday') drawFaraday();
+}
+
+// ===================== COULOMB YASASI =====================
+function updateCoulomb() {
+    const q1 = parseFloat(document.getElementById('q1').value);
+    const q2 = parseFloat(document.getElementById('q2').value);
+    const r = parseFloat(document.getElementById('dist').value);
+    document.getElementById('q1val').textContent = q1.toFixed(1) + ' μC';
+    document.getElementById('q2val').textContent = q2.toFixed(1) + ' μC';
+    document.getElementById('distval').textContent = r.toFixed(1) + ' m';
+
+    const k = 8.99e9;
+    const F = k * Math.abs(q1 * 1e-6 * q2 * 1e-6) / (r * r);
+    const attractive = (q1 * q2) < 0;
+
+    document.getElementById('coulombResult').innerHTML =
+        `<strong>Kuvvet:</strong> ${F.toExponential(3)} N<br>` +
+        `<strong>Tür:</strong> ${attractive ? 'Çekme (zıt yükler)' : (q1*q2===0 ? 'Kuvvet yok' : 'İtme (aynı yükler)')}<br>` +
+        `<strong>k:</strong> 8.99 × 10⁹ N·m²/C²`;
+
+    drawCoulomb(q1, q2, r, F, attractive);
+}
+
+function drawCoulomb(q1, q2, r, F, attractive) {
+    const canvas = document.getElementById('coulombCanvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+
+    // Background grid
+    ctx.strokeStyle = '#1a2a3a';
+    ctx.lineWidth = 0.5;
+    for (let i = 0; i < W; i += 30) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, H); ctx.stroke(); }
+    for (let i = 0; i < H; i += 30) { ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(W, i); ctx.stroke(); }
+
+    const cx = W / 2, cy = H / 2;
+    const separation = Math.min(r / 5 * 200, 280);
+    const x1 = cx - separation / 2, x2 = cx + separation / 2;
+
+    // Draw distance line
+    ctx.strokeStyle = '#555';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([5, 5]);
+    ctx.beginPath(); ctx.moveTo(x1, cy + 50); ctx.lineTo(x2, cy + 50); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#888';
+    ctx.font = '13px Segoe UI';
+    ctx.textAlign = 'center';
+    ctx.fillText(`r = ${r.toFixed(1)} m`, cx, cy + 45);
+
+    // Draw charges
+    const r1 = 20 + Math.abs(q1) * 2;
+    const r2 = 20 + Math.abs(q2) * 2;
+
+    // Charge 1
+    const grad1 = ctx.createRadialGradient(x1, cy, 0, x1, cy, r1);
+    if (q1 > 0) { grad1.addColorStop(0, '#ffc0cb'); grad1.addColorStop(1, '#c0392b'); }
+    else if (q1 < 0) { grad1.addColorStop(0, '#74b9ff'); grad1.addColorStop(1, '#2980b9'); }
+    else { grad1.addColorStop(0, '#888'); grad1.addColorStop(1, '#555'); }
+    ctx.beginPath(); ctx.arc(x1, cy, r1, 0, Math.PI * 2);
+    ctx.fillStyle = grad1; ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 14px Segoe UI'; ctx.textAlign = 'center';
+    ctx.fillText(`q₁=${q1>0?'+':''}${q1.toFixed(1)}μC`, x1, cy + 5);
+
+    // Charge 2
+    const grad2 = ctx.createRadialGradient(x2, cy, 0, x2, cy, r2);
+    if (q2 > 0) { grad2.addColorStop(0, '#ffc0cb'); grad2.addColorStop(1, '#c0392b'); }
+    else if (q2 < 0) { grad2.addColorStop(0, '#74b9ff'); grad2.addColorStop(1, '#2980b9'); }
+    else { grad2.addColorStop(0, '#888'); grad2.addColorStop(1, '#555'); }
+    ctx.beginPath(); ctx.arc(x2, cy, r2, 0, Math.PI * 2);
+    ctx.fillStyle = grad2; ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+
+    ctx.fillStyle = '#fff';
+    ctx.fillText(`q₂=${q2>0?'+':''}${q2.toFixed(1)}μC`, x2, cy + 5);
+
+    // Force vectors
+    if (q1 !== 0 && q2 !== 0) {
+        const fScale = Math.min(Math.log10(F + 1) * 30, 80);
+        ctx.lineWidth = 3;
+        // Force on q1
+        const dir1 = attractive ? 1 : -1;
+        ctx.strokeStyle = '#f39c12'; ctx.fillStyle = '#f39c12';
+        drawArrow(ctx, x1, cy - 40, x1 + dir1 * fScale, cy - 40, 10);
+        ctx.font = '11px Segoe UI';
+        ctx.fillText('F₁', x1 + dir1 * fScale / 2, cy - 52);
+
+        // Force on q2
+        const dir2 = attractive ? -1 : 1;
+        ctx.strokeStyle = '#e74c3c'; ctx.fillStyle = '#e74c3c';
+        drawArrow(ctx, x2, cy - 40, x2 + dir2 * fScale, cy - 40, 10);
+        ctx.fillText('F₂', x2 + dir2 * fScale / 2, cy - 52);
+    }
+
+    // Title
+    ctx.fillStyle = '#00d2ff';
+    ctx.font = 'bold 16px Segoe UI';
+    ctx.textAlign = 'left';
+    ctx.fillText('Coulomb Yasası', 15, 25);
+    ctx.font = '12px monospace';
+    ctx.fillStyle = '#aaa';
+    ctx.fillText(`F = ${F.toExponential(2)} N`, 15, 45);
+}
+
+function drawArrow(ctx, fromX, fromY, toX, toY, headLen) {
+    const dx = toX - fromX, dy = toY - fromY;
+    const angle = Math.atan2(dy, dx);
+    ctx.beginPath();
+    ctx.moveTo(fromX, fromY);
+    ctx.lineTo(toX, toY);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(toX, toY);
+    ctx.lineTo(toX - headLen * Math.cos(angle - Math.PI / 6), toY - headLen * Math.sin(angle - Math.PI / 6));
+    ctx.lineTo(toX - headLen * Math.cos(angle + Math.PI / 6), toY - headLen * Math.sin(angle + Math.PI / 6));
+    ctx.closePath();
+    ctx.fill();
+}
+
+// ===================== ELEKTRİK ALAN =====================
+let efieldCharges = [];
+
+document.getElementById('efieldCanvas').addEventListener('click', function(e) {
+    const rect = this.getBoundingClientRect();
+    const scaleX = this.width / rect.width;
+    const scaleY = this.height / rect.height;
+    const x = (e.clientX - rect.left) * scaleX;
+    const y = (e.clientY - rect.top) * scaleY;
+    const q = parseInt(document.getElementById('efieldQ').value);
+    if (q !== 0) {
+        efieldCharges.push({ x, y, q });
+        drawEField();
+    }
+});
+
+function clearEFieldCharges() {
+    efieldCharges = [];
+    drawEField();
+}
+
+function addDipole() {
+    const canvas = document.getElementById('efieldCanvas');
+    efieldCharges.push({ x: canvas.width/2 - 80, y: canvas.height/2, q: 5 });
+    efieldCharges.push({ x: canvas.width/2 + 80, y: canvas.height/2, q: -5 });
+    drawEField();
+}
+
+function drawEField() {
+    const canvas = document.getElementById('efieldCanvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+
+    // Grid
+    ctx.strokeStyle = '#111a25';
+    ctx.lineWidth = 0.5;
+    for (let i = 0; i < W; i += 25) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, H); ctx.stroke(); }
+    for (let i = 0; i < H; i += 25) { ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(W, i); ctx.stroke(); }
+
+    if (efieldCharges.length === 0) {
+        ctx.fillStyle = '#555';
+        ctx.font = '16px Segoe UI';
+        ctx.textAlign = 'center';
+        ctx.fillText('Canvas üzerine tıklayarak yük ekleyin', W/2, H/2);
+        return;
+    }
+
+    const showLines = document.getElementById('showFieldLines').checked;
+    const showVectors = document.getElementById('showFieldVectors').checked;
+
+    // Calculate E field at a point
+    function getField(px, py) {
+        let Ex = 0, Ey = 0;
+        for (const c of efieldCharges) {
+            const dx = px - c.x, dy = py - c.y;
+            const r2 = dx * dx + dy * dy;
+            if (r2 < 100) continue;
+            const r = Math.sqrt(r2);
+            const E = c.q / r2;
+            Ex += E * dx / r;
+            Ey += E * dy / r;
+        }
+        return { Ex, Ey };
+    }
+
+    // Field lines
+    if (showLines) {
+        const numLines = 16;
+        for (const c of efieldCharges) {
+            if (c.q === 0) continue;
+            for (let i = 0; i < numLines; i++) {
+                const angle = (2 * Math.PI * i) / numLines;
+                let px = c.x + 15 * Math.cos(angle);
+                let py = c.y + 15 * Math.sin(angle);
+                const dir = c.q > 0 ? 1 : -1;
+
+                ctx.beginPath();
+                ctx.moveTo(px, py);
+                ctx.strokeStyle = c.q > 0 ? 'rgba(255,100,100,0.5)' : 'rgba(100,150,255,0.5)';
+                ctx.lineWidth = 1.2;
+
+                for (let step = 0; step < 300; step++) {
+                    const f = getField(px, py);
+                    const mag = Math.sqrt(f.Ex * f.Ex + f.Ey * f.Ey);
+                    if (mag < 0.00001) break;
+                    const stepSize = 4;
+                    px += dir * stepSize * f.Ex / mag;
+                    py += dir * stepSize * f.Ey / mag;
+                    if (px < 0 || px > W || py < 0 || py > H) break;
+                    // Check if close to another charge
+                    let hitCharge = false;
+                    for (const c2 of efieldCharges) {
+                        if (c2 === c) continue;
+                        const dd = (px - c2.x) ** 2 + (py - c2.y) ** 2;
+                        if (dd < 200) { hitCharge = true; break; }
+                    }
+                    if (hitCharge) { ctx.lineTo(px, py); break; }
+                    ctx.lineTo(px, py);
+                }
+                ctx.stroke();
+            }
+        }
+    }
+
+    // Field vectors grid
+    if (showVectors) {
+        const step = 40;
+        for (let x = step; x < W; x += step) {
+            for (let y = step; y < H; y += step) {
+                const f = getField(x, y);
+                const mag = Math.sqrt(f.Ex * f.Ex + f.Ey * f.Ey);
+                if (mag < 0.0001) continue;
+                const len = Math.min(mag * 800, 18);
+                const toX = x + len * f.Ex / mag;
+                const toY = y + len * f.Ey / mag;
+                const alpha = Math.min(mag * 200, 1);
+                ctx.strokeStyle = `rgba(0,210,255,${alpha})`;
+                ctx.fillStyle = `rgba(0,210,255,${alpha})`;
+                ctx.lineWidth = 1;
+                drawArrow(ctx, x, y, toX, toY, 4);
+            }
+        }
+    }
+
+    // Draw charges
+    for (const c of efieldCharges) {
+        const r = 12 + Math.abs(c.q) * 1.5;
+        const grad = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, r);
+        if (c.q > 0) { grad.addColorStop(0, '#ff6b6b'); grad.addColorStop(1, '#c0392b'); }
+        else { grad.addColorStop(0, '#74b9ff'); grad.addColorStop(1, '#2980b9'); }
+        ctx.beginPath(); ctx.arc(c.x, c.y, r, 0, Math.PI * 2);
+        ctx.fillStyle = grad; ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 11px Segoe UI'; ctx.textAlign = 'center';
+        ctx.fillText((c.q > 0 ? '+' : '') + c.q, c.x, c.y + 4);
+    }
+}
+
+// ===================== ELEKTRİK POTANSİYEL =====================
+let potCharges = [{ x: 250, y: 250, q: 5 }, { x: 450, y: 250, q: -5 }];
+
+document.getElementById('potentialCanvas').addEventListener('click', function(e) {
+    const rect = this.getBoundingClientRect();
+    const scaleX = this.width / rect.width;
+    const scaleY = this.height / rect.height;
+    const x = (e.clientX - rect.left) * scaleX;
+    const y = (e.clientY - rect.top) * scaleY;
+    const q = parseInt(document.getElementById('potQ').value);
+    if (q !== 0) {
+        potCharges.push({ x, y, q });
+        drawPotential();
+    }
+});
+
+function clearPotCharges() {
+    potCharges = [];
+    drawPotential();
+}
+
+function addPotDipole() {
+    const canvas = document.getElementById('potentialCanvas');
+    potCharges = [
+        { x: canvas.width/2 - 80, y: canvas.height/2, q: 5 },
+        { x: canvas.width/2 + 80, y: canvas.height/2, q: -5 }
+    ];
+    drawPotential();
+}
+
+function drawPotential() {
+    const canvas = document.getElementById('potentialCanvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+
+    if (potCharges.length === 0) {
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = '#555';
+        ctx.font = '16px Segoe UI';
+        ctx.textAlign = 'center';
+        ctx.fillText('Canvas üzerine tıklayarak yük ekleyin', W/2, H/2);
+        return;
+    }
+
+    // Compute potential map
+    const imgData = ctx.createImageData(W, H);
+    const showEqui = document.getElementById('showEquipotential').checked;
+    const step = 3;
+    const potMap = [];
+
+    for (let y = 0; y < H; y += step) {
+        for (let x = 0; x < W; x += step) {
+            let V = 0;
+            for (const c of potCharges) {
+                const dx = x - c.x, dy = y - c.y;
+                const r = Math.sqrt(dx * dx + dy * dy);
+                if (r < 5) { V += c.q * 200; continue; }
+                V += c.q / r * 100;
+            }
+            potMap.push({ x, y, V });
+
+            // Map V to color
+            const clamp = Math.max(-1, Math.min(1, V / 50));
+            let rr, gg, bb;
+            if (clamp > 0) {
+                rr = Math.floor(clamp * 255);
+                gg = Math.floor(clamp * 50);
+                bb = 0;
+            } else {
+                rr = 0;
+                gg = Math.floor(-clamp * 50);
+                bb = Math.floor(-clamp * 255);
+            }
+
+            for (let dy = 0; dy < step && y + dy < H; dy++) {
+                for (let dx = 0; dx < step && x + dx < W; dx++) {
+                    const idx = ((y + dy) * W + (x + dx)) * 4;
+                    imgData.data[idx] = rr;
+                    imgData.data[idx + 1] = gg;
+                    imgData.data[idx + 2] = bb;
+                    imgData.data[idx + 3] = 255;
+                }
+            }
+        }
+    }
+    ctx.putImageData(imgData, 0, 0);
+
+    // Equipotential lines (contour)
+    if (showEqui) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+        ctx.lineWidth = 1;
+        const levels = [-100, -50, -20, -10, -5, 5, 10, 20, 50, 100];
+        const cols = Math.ceil(W / step);
+        for (const level of levels) {
+            ctx.beginPath();
+            for (let i = 0; i < potMap.length; i++) {
+                const p = potMap[i];
+                const col = i % cols;
+                if (col >= cols - 1) continue;
+                const right = potMap[i + 1];
+                if (!right) continue;
+                if ((p.V - level) * (right.V - level) < 0) {
+                    const t = (level - p.V) / (right.V - p.V);
+                    const cx = p.x + t * step;
+                    ctx.moveTo(cx - 1, p.y);
+                    ctx.lineTo(cx + 1, p.y);
+                }
+            }
+            ctx.stroke();
+        }
+    }
+
+    // Draw charges
+    for (const c of potCharges) {
+        const r = 10 + Math.abs(c.q);
+        ctx.beginPath(); ctx.arc(c.x, c.y, r, 0, Math.PI * 2);
+        ctx.fillStyle = c.q > 0 ? '#ff4444' : '#4488ff';
+        ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 12px Segoe UI'; ctx.textAlign = 'center';
+        ctx.fillText((c.q > 0 ? '+' : '') + c.q, c.x, c.y + 4);
+    }
+}
+
+// ===================== KONDANSATÖR =====================
+function updateCapacitor() {
+    const A = parseFloat(document.getElementById('capArea').value);
+    const d = parseFloat(document.getElementById('capDist').value);
+    const V = parseFloat(document.getElementById('capVoltage').value);
+    const er = parseFloat(document.getElementById('capDielectric').value);
+
+    document.getElementById('capAreaVal').textContent = A.toFixed(2) + ' m²';
+    document.getElementById('capDistVal').textContent = d.toFixed(3) + ' m';
+    document.getElementById('capVoltVal').textContent = V + ' V';
+
+    const e0 = 8.854e-12;
+    const C = e0 * er * A / d;
+    const E = V / d;
+    const U = 0.5 * C * V * V;
+    const Q = C * V;
+
+    document.getElementById('capResult').innerHTML =
+        `<strong>Kapasitans:</strong> ${(C * 1e12).toFixed(2)} pF<br>` +
+        `<strong>Elektrik Alan:</strong> ${E.toExponential(2)} V/m<br>` +
+        `<strong>Yük:</strong> ${(Q * 1e9).toFixed(3)} nC<br>` +
+        `<strong>Enerji:</strong> ${(U * 1e9).toFixed(3)} nJ`;
+
+    drawCapacitor(A, d, V, E, C, er);
+}
+
+function drawCapacitor(A, d, V, E, C, er) {
+    const canvas = document.getElementById('capacitorCanvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+
+    // Grid
+    ctx.strokeStyle = '#1a2a3a';
+    ctx.lineWidth = 0.5;
+    for (let i = 0; i < W; i += 30) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, H); ctx.stroke(); }
+    for (let i = 0; i < H; i += 30) { ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(W, i); ctx.stroke(); }
+
+    const cx = W / 2, cy = H / 2;
+    const plateH = 60 + A * 400;
+    const gap = 40 + d * 3000;
+    const plateW = 8;
+
+    // Dielectric fill
+    if (er > 1.01) {
+        ctx.fillStyle = 'rgba(100,200,100,0.15)';
+        ctx.fillRect(cx - gap/2 + plateW, cy - plateH/2, gap - plateW*2, plateH);
+        ctx.fillStyle = '#6c6';
+        ctx.font = '11px Segoe UI';
+        ctx.textAlign = 'center';
+        ctx.fillText(`εᵣ = ${er}`, cx, cy - plateH/2 - 8);
+    }
+
+    // Plates
+    const lGrad = ctx.createLinearGradient(cx - gap/2 - plateW, 0, cx - gap/2 + plateW, 0);
+    lGrad.addColorStop(0, '#c0392b'); lGrad.addColorStop(1, '#e74c3c');
+    ctx.fillStyle = lGrad;
+    ctx.fillRect(cx - gap/2 - plateW, cy - plateH/2, plateW * 2, plateH);
+
+    const rGrad = ctx.createLinearGradient(cx + gap/2 - plateW, 0, cx + gap/2 + plateW, 0);
+    rGrad.addColorStop(0, '#2980b9'); rGrad.addColorStop(1, '#3498db');
+    ctx.fillStyle = rGrad;
+    ctx.fillRect(cx + gap/2 - plateW, cy - plateH/2, plateW * 2, plateH);
+
+    // + and - labels
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 20px Segoe UI'; ctx.textAlign = 'center';
+    ctx.fillText('+', cx - gap/2, cy + 5);
+    ctx.fillText('−', cx + gap/2, cy + 5);
+
+    // E field arrows between plates
+    ctx.strokeStyle = '#f39c12'; ctx.fillStyle = '#f39c12'; ctx.lineWidth = 1.5;
+    const numArrows = Math.min(Math.floor(plateH / 30), 12);
+    for (let i = 0; i < numArrows; i++) {
+        const y = cy - plateH / 2 + 15 + i * (plateH - 30) / (numArrows - 1);
+        drawArrow(ctx, cx - gap/2 + plateW + 8, y, cx + gap/2 - plateW - 8, y, 8);
+    }
+    ctx.fillStyle = '#f39c12'; ctx.font = '12px Segoe UI'; ctx.textAlign = 'center';
+    ctx.fillText('E →', cx, cy + plateH/2 + 25);
+
+    // Wires and battery
+    ctx.strokeStyle = '#aaa'; ctx.lineWidth = 2;
+    // Top wire
+    ctx.beginPath();
+    ctx.moveTo(cx - gap/2, cy - plateH/2);
+    ctx.lineTo(cx - gap/2, cy - plateH/2 - 40);
+    ctx.lineTo(cx + gap/2, cy - plateH/2 - 40);
+    ctx.lineTo(cx + gap/2, cy - plateH/2);
+    ctx.stroke();
+    // Battery symbol
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(cx - 10, cy - plateH/2 - 50);
+    ctx.lineTo(cx - 10, cy - plateH/2 - 30);
+    ctx.stroke();
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx + 10, cy - plateH/2 - 45);
+    ctx.lineTo(cx + 10, cy - plateH/2 - 35);
+    ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = '12px Segoe UI'; ctx.textAlign = 'center';
+    ctx.fillText(V + 'V', cx, cy - plateH/2 - 55);
+
+    // Dimensions
+    ctx.strokeStyle = '#555'; ctx.lineWidth = 1;
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(cx - gap/2 + plateW, cy + plateH/2 + 15);
+    ctx.lineTo(cx + gap/2 - plateW, cy + plateH/2 + 15);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#888'; ctx.font = '11px Segoe UI';
+    ctx.fillText(`d = ${(d*100).toFixed(1)} cm`, cx, cy + plateH/2 + 12);
+
+    // Title
+    ctx.fillStyle = '#00d2ff'; ctx.font = 'bold 16px Segoe UI'; ctx.textAlign = 'left';
+    ctx.fillText('Paralel Plakalı Kondansatör', 15, 25);
+}
+
+// ===================== OHM YASASI =====================
+let ohmElectrons = [];
+let ohmAnimId = null;
+
+function updateOhm() {
+    const V = parseFloat(document.getElementById('ohmV').value);
+    const R = parseFloat(document.getElementById('ohmR').value);
+    document.getElementById('ohmVval').textContent = V.toFixed(1) + ' V';
+    document.getElementById('ohmRval').textContent = R + ' Ω';
+
+    const I = V / R;
+    const P = V * I;
+
+    document.getElementById('ohmResult').innerHTML =
+        `<strong>Akım (I):</strong> ${I.toFixed(3)} A<br>` +
+        `<strong>Güç (P):</strong> ${P.toFixed(2)} W<br>` +
+        `<strong>V = I × R:</strong> ${V.toFixed(1)} = ${I.toFixed(3)} × ${R}`;
+}
+
+function startOhmAnimation() {
+    if (ohmAnimId) cancelAnimationFrame(ohmAnimId);
+    // Initialize electrons
+    ohmElectrons = [];
+    for (let i = 0; i < 20; i++) {
+        ohmElectrons.push({
+            pos: Math.random(),
+            offset: (Math.random() - 0.5) * 10
+        });
+    }
+    animateOhm();
+}
+
+function animateOhm() {
+    const canvas = document.getElementById('ohmCanvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+
+    // Grid
+    ctx.strokeStyle = '#1a2a3a';
+    ctx.lineWidth = 0.5;
+    for (let i = 0; i < W; i += 30) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, H); ctx.stroke(); }
+    for (let i = 0; i < H; i += 30) { ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(W, i); ctx.stroke(); }
+
+    const V = parseFloat(document.getElementById('ohmV').value);
+    const R = parseFloat(document.getElementById('ohmR').value);
+    const I = V / R;
+
+    // Circuit path
+    const path = [
+        {x: 100, y: 120}, {x: 580, y: 120}, // top wire
+        {x: 580, y: 330}, // right wire
+        {x: 100, y: 330}, // bottom wire
+        {x: 100, y: 120}  // left wire
+    ];
+
+    // Draw wires
+    ctx.strokeStyle = '#aaa'; ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(path[0].x, path[0].y);
+    for (let i = 1; i < path.length; i++) ctx.lineTo(path[i].x, path[i].y);
+    ctx.stroke();
+
+    // Battery
+    ctx.fillStyle = '#0d1117'; ctx.fillRect(80, 170, 40, 100);
+    ctx.strokeStyle = '#e74c3c'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(100, 185); ctx.lineTo(100, 215); ctx.stroke();
+    ctx.strokeStyle = '#3498db'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(100, 225); ctx.lineTo(100, 245); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = '14px Segoe UI'; ctx.textAlign = 'center';
+    ctx.fillText(V.toFixed(1) + 'V', 100, 270);
+    ctx.fillStyle = '#e74c3c'; ctx.fillText('+', 70, 200);
+    ctx.fillStyle = '#3498db'; ctx.fillText('−', 70, 250);
+
+    // Resistor (zigzag)
+    const rx = 280, ry = 120, rw = 120, rh = 25;
+    ctx.fillStyle = '#0d1117'; ctx.fillRect(rx - 5, ry - rh - 5, rw + 10, rh * 2 + 10);
+    ctx.strokeStyle = '#f39c12'; ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(rx, ry);
+    const segs = 8;
+    for (let i = 0; i < segs; i++) {
+        const sx = rx + (i + 0.5) * rw / segs;
+        const sy = ry + (i % 2 === 0 ? -rh : rh);
+        ctx.lineTo(sx, sy);
+    }
+    ctx.lineTo(rx + rw, ry);
+    ctx.stroke();
+    ctx.fillStyle = '#f39c12'; ctx.font = '14px Segoe UI'; ctx.textAlign = 'center';
+    ctx.fillText(R + ' Ω', rx + rw / 2, ry - rh - 12);
+
+    // Light bulb (bottom)
+    const bx = 340, by = 330;
+    const brightness = Math.min(I / 2.4, 1);
+    ctx.beginPath(); ctx.arc(bx, by, 20, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(255,255,${Math.floor(100 + brightness * 155)},${0.2 + brightness * 0.8})`;
+    ctx.fill();
+    ctx.strokeStyle = '#f39c12'; ctx.lineWidth = 2; ctx.stroke();
+    // Glow
+    if (brightness > 0.1) {
+        const glow = ctx.createRadialGradient(bx, by, 5, bx, by, 40);
+        glow.addColorStop(0, `rgba(255,255,150,${brightness * 0.4})`);
+        glow.addColorStop(1, 'rgba(255,255,150,0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath(); ctx.arc(bx, by, 40, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = '#fff'; ctx.font = '11px Segoe UI'; ctx.textAlign = 'center';
+    ctx.fillText('💡', bx, by + 5);
+    ctx.fillText(`${(I*1000).toFixed(0)} mA`, bx, by + 40);
+
+    // Current direction arrow
+    ctx.fillStyle = '#00d2ff'; ctx.strokeStyle = '#00d2ff'; ctx.lineWidth = 2;
+    drawArrow(ctx, 200, 108, 260, 108, 8);
+    ctx.font = '12px Segoe UI'; ctx.textAlign = 'center';
+    ctx.fillText('I (akım yönü)', 230, 100);
+
+    // Electrons
+    const speed = I * 0.003;
+    const totalLen = (580-100)*2 + (330-120)*2;
+
+    function getCircuitPos(t) {
+        t = ((t % 1) + 1) % 1;
+        const seg1 = (580-100) / totalLen;
+        const seg2 = seg1 + (330-120) / totalLen;
+        const seg3 = seg2 + (580-100) / totalLen;
+
+        if (t < seg1) {
+            return { x: 100 + (t / seg1) * (580-100), y: 120 };
+        } else if (t < seg2) {
+            return { x: 580, y: 120 + ((t - seg1) / (seg2 - seg1)) * (330-120) };
+        } else if (t < seg3) {
+            return { x: 580 - ((t - seg2) / (seg3 - seg2)) * (580-100), y: 330 };
+        } else {
+            return { x: 100, y: 330 - ((t - seg3) / (1 - seg3)) * (330-120) };
+        }
+    }
+
+    for (const e of ohmElectrons) {
+        e.pos = (e.pos + speed) % 1;
+        const p = getCircuitPos(e.pos);
+        ctx.beginPath();
+        ctx.arc(p.x + e.offset * 0.3, p.y + e.offset * 0.3, 4, 0, Math.PI * 2);
+        ctx.fillStyle = '#00d2ff';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(p.x + e.offset * 0.3, p.y + e.offset * 0.3, 7, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(0,210,255,0.3)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+    }
+
+    // Title
+    ctx.fillStyle = '#00d2ff'; ctx.font = 'bold 16px Segoe UI'; ctx.textAlign = 'left';
+    ctx.fillText('Ohm Yasası - Basit Devre', 15, 25);
+
+    ohmAnimId = requestAnimationFrame(animateOhm);
+}
+
+// ===================== MANYETİK ALAN =====================
+function updateMagnetic() {
+    const mode = document.getElementById('magMode').value;
+    const I = parseFloat(document.getElementById('magI').value);
+    const n = parseFloat(document.getElementById('magN').value);
+
+    document.getElementById('magIval').textContent = I.toFixed(1) + ' A';
+    document.getElementById('magNval').textContent = n + ' sarım/m';
+    document.getElementById('magTurnsGroup').style.display = mode === 'solenoid' ? 'block' : 'none';
+
+    const mu0 = 4 * Math.PI * 1e-7;
+    let Binfo;
+    if (mode === 'wire') {
+        const r = 0.05;
+        const B = mu0 * Math.abs(I) / (2 * Math.PI * r);
+        Binfo = `<strong>Düz Tel:</strong><br>` +
+            `r = 5 cm mesafede<br>` +
+            `B = ${(B * 1e6).toFixed(2)} μT<br>` +
+            `Yön: ${I > 0 ? 'Saat yönünün tersine' : (I < 0 ? 'Saat yönünde' : 'Alan yok')}`;
+    } else {
+        const B = mu0 * n * Math.abs(I);
+        Binfo = `<strong>Solenoid:</strong><br>` +
+            `n = ${n} sarım/m<br>` +
+            `B = ${(B * 1e3).toFixed(4)} mT<br>` +
+            `Yön: ${I > 0 ? 'Sağa (→)' : (I < 0 ? 'Sola (←)' : 'Alan yok')}`;
+    }
+    document.getElementById('magResult').innerHTML = Binfo;
+
+    drawMagnetic(mode, I, n);
+}
+
+function drawMagnetic(mode, I, n) {
+    const canvas = document.getElementById('magneticCanvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+
+    // Grid
+    ctx.strokeStyle = '#1a2a3a';
+    ctx.lineWidth = 0.5;
+    for (let i = 0; i < W; i += 30) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, H); ctx.stroke(); }
+    for (let i = 0; i < H; i += 30) { ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(W, i); ctx.stroke(); }
+
+    const cx = W / 2, cy = H / 2;
+
+    if (mode === 'wire') {
+        // Wire cross-section
+        ctx.beginPath(); ctx.arc(cx, cy, 20, 0, Math.PI * 2);
+        ctx.fillStyle = '#c0392b'; ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+
+        // Current direction indicator
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 24px Segoe UI'; ctx.textAlign = 'center';
+        if (I > 0) {
+            // Out of screen - dot
+            ctx.beginPath(); ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+            ctx.fillStyle = '#fff'; ctx.fill();
+        } else if (I < 0) {
+            // Into screen - X
+            ctx.fillText('×', cx, cy + 8);
+        } else {
+            ctx.font = '14px Segoe UI';
+            ctx.fillText('0', cx, cy + 5);
+        }
+
+        // Magnetic field circles
+        if (I !== 0) {
+            const dir = I > 0 ? 1 : -1;
+            const radii = [50, 90, 130, 170, 210];
+            for (const r of radii) {
+                ctx.beginPath();
+                ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                ctx.strokeStyle = `rgba(0,210,255,${0.6 - r/500})`;
+                ctx.lineWidth = 1.5;
+                ctx.setLineDash([8, 4]);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                // Arrow on circle
+                const arrowAngle = -Math.PI / 4;
+                const ax = cx + r * Math.cos(arrowAngle);
+                const ay = cy + r * Math.sin(arrowAngle);
+                const tangent = arrowAngle + dir * Math.PI / 2;
+                ctx.fillStyle = `rgba(0,210,255,${0.8 - r/400})`;
+                ctx.strokeStyle = ctx.fillStyle;
+                ctx.lineWidth = 2;
+                drawArrow(ctx, ax, ay, ax + 15 * Math.cos(tangent), ay + 15 * Math.sin(tangent), 6);
+            }
+
+            // B vector labels
+            ctx.fillStyle = '#00d2ff'; ctx.font = '13px Segoe UI'; ctx.textAlign = 'left';
+            ctx.fillText('B', cx + 55, cy - 5);
+            ctx.fillText(`I = ${I.toFixed(1)} A`, cx + 30, cy + 15);
+        }
+
+        // Labels
+        ctx.fillStyle = '#fff'; ctx.font = '12px Segoe UI'; ctx.textAlign = 'center';
+        ctx.fillText(I > 0 ? 'I ⊙ (dışarı)' : (I < 0 ? 'I ⊗ (içeri)' : 'I = 0'), cx, cy + 40);
+
+    } else {
+        // Solenoid
+        const solW = 300, solH = 80;
+        const x0 = cx - solW / 2, y0 = cy - solH / 2;
+
+        // Solenoid coils
+        const numCoils = Math.min(Math.floor(n / 20), 20);
+        ctx.strokeStyle = '#c0392b';
+        ctx.lineWidth = 3;
+        for (let i = 0; i <= numCoils; i++) {
+            const x = x0 + (i / numCoils) * solW;
+            ctx.beginPath();
+            ctx.ellipse(x, cy, 8, solH / 2, 0, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+
+        // Outline
+        ctx.strokeStyle = '#555';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x0, y0, solW, solH);
+
+        // Internal B field arrows
+        if (I !== 0) {
+            const dir = I > 0 ? 1 : -1;
+            ctx.strokeStyle = '#00d2ff'; ctx.fillStyle = '#00d2ff'; ctx.lineWidth = 2;
+            for (let i = 0; i < 5; i++) {
+                const y = cy - 20 + i * 10;
+                if (dir > 0) drawArrow(ctx, x0 + 20, y, x0 + solW - 20, y, 8);
+                else drawArrow(ctx, x0 + solW - 20, y, x0 + 20, y, 8);
+            }
+            ctx.font = '14px Segoe UI'; ctx.textAlign = 'center';
+            ctx.fillText('B', cx, cy + 5);
+
+            // External field lines (curved)
+            ctx.strokeStyle = 'rgba(0,210,255,0.3)'; ctx.lineWidth = 1;
+            const extLines = 3;
+            for (let i = 0; i < extLines; i++) {
+                const spread = 80 + i * 50;
+                ctx.beginPath();
+                if (dir > 0) {
+                    ctx.moveTo(x0 + solW, cy);
+                    ctx.bezierCurveTo(x0 + solW + 80, cy - spread, x0 - 80, cy - spread, x0, cy);
+                } else {
+                    ctx.moveTo(x0, cy);
+                    ctx.bezierCurveTo(x0 - 80, cy - spread, x0 + solW + 80, cy - spread, x0 + solW, cy);
+                }
+                ctx.stroke();
+                ctx.beginPath();
+                if (dir > 0) {
+                    ctx.moveTo(x0 + solW, cy);
+                    ctx.bezierCurveTo(x0 + solW + 80, cy + spread, x0 - 80, cy + spread, x0, cy);
+                } else {
+                    ctx.moveTo(x0, cy);
+                    ctx.bezierCurveTo(x0 - 80, cy + spread, x0 + solW + 80, cy + spread, x0 + solW, cy);
+                }
+                ctx.stroke();
+            }
+        }
+
+        // Current direction
+        ctx.fillStyle = '#f39c12'; ctx.font = '12px Segoe UI'; ctx.textAlign = 'center';
+        ctx.fillText(`I = ${I.toFixed(1)} A`, cx, y0 - 15);
+        ctx.fillText(`n = ${n} sarım/m`, cx, y0 + solH + 25);
+    }
+
+    // Title
+    ctx.fillStyle = '#00d2ff'; ctx.font = 'bold 16px Segoe UI'; ctx.textAlign = 'left';
+    ctx.fillText('Manyetik Alan', 15, 25);
+}
+
+// ===================== FARADAY YASASI =====================
+let faradayRunning = false;
+let faradayAnimId = null;
+let faradayTime = 0;
+let faradayMagnetX = 0;
+let emkHistory = [];
+
+function toggleFaraday() {
+    faradayRunning = !faradayRunning;
+    document.getElementById('farPlayBtn').textContent = faradayRunning ? '⏸ Durdur' : '▶ Başlat';
+    if (faradayRunning) animateFaraday();
+    else if (faradayAnimId) cancelAnimationFrame(faradayAnimId);
+}
+
+function resetFaraday() {
+    faradayRunning = false;
+    faradayTime = 0;
+    emkHistory = [];
+    document.getElementById('farPlayBtn').textContent = '▶ Başlat';
+    if (faradayAnimId) cancelAnimationFrame(faradayAnimId);
+    drawFaraday();
+}
+
+function updateFaraday() {
+    document.getElementById('farNval').textContent = document.getElementById('farN').value;
+    document.getElementById('farBval').textContent = parseFloat(document.getElementById('farB').value).toFixed(1) + ' T';
+    document.getElementById('farSpeedVal').textContent = parseFloat(document.getElementById('farSpeed').value).toFixed(1) + 'x';
+}
+
+function drawFaraday() {
+    const canvas = document.getElementById('faradayCanvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+
+    // Grid
+    ctx.strokeStyle = '#1a2a3a';
+    ctx.lineWidth = 0.5;
+    for (let i = 0; i < W; i += 30) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, H); ctx.stroke(); }
+    for (let i = 0; i < H; i += 30) { ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(W, i); ctx.stroke(); }
+
+    const N = parseInt(document.getElementById('farN').value);
+    const B0 = parseFloat(document.getElementById('farB').value);
+    const speed = parseFloat(document.getElementById('farSpeed').value);
+
+    const cx = W / 2, cy = 200;
+
+    // Coil (solenoid cross-section)
+    const coilX = cx + 50, coilY = cy;
+    const coilW = 80, coilH = 100;
+    ctx.strokeStyle = '#c0392b'; ctx.lineWidth = 3;
+    ctx.strokeRect(coilX - coilW/2, coilY - coilH/2, coilW, coilH);
+    // Coil windings
+    const numW = Math.min(N, 10);
+    for (let i = 0; i < numW; i++) {
+        const y = coilY - coilH/2 + (i + 0.5) * coilH / numW;
+        ctx.beginPath();
+        ctx.arc(coilX - coilW/2, y, 4, -Math.PI/2, Math.PI/2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(coilX + coilW/2, y, 4, Math.PI/2, -Math.PI/2);
+        ctx.stroke();
+    }
+    ctx.fillStyle = '#c0392b'; ctx.font = '12px Segoe UI'; ctx.textAlign = 'center';
+    ctx.fillText(`N = ${N}`, coilX, coilY - coilH/2 - 10);
+
+    // Magnet
+    const magnetW = 100, magnetH = 40;
+    const magnetBaseX = coilX - coilW/2 - 130;
+    const mx = magnetBaseX + faradayMagnetX;
+
+    // Magnet body
+    ctx.fillStyle = '#e74c3c';
+    ctx.fillRect(mx - magnetW/2, cy - magnetH/2, magnetW/2, magnetH);
+    ctx.fillStyle = '#3498db';
+    ctx.fillRect(mx, cy - magnetH/2, magnetW/2, magnetH);
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+    ctx.strokeRect(mx - magnetW/2, cy - magnetH/2, magnetW, magnetH);
+
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 16px Segoe UI'; ctx.textAlign = 'center';
+    ctx.fillText('N', mx - magnetW/4, cy + 6);
+    ctx.fillText('S', mx + magnetW/4, cy + 6);
+
+    // Field lines from magnet
+    ctx.strokeStyle = 'rgba(0,210,255,0.3)'; ctx.lineWidth = 1;
+    for (let i = -2; i <= 2; i++) {
+        ctx.beginPath();
+        ctx.moveTo(mx + magnetW/2, cy + i * 8);
+        ctx.lineTo(mx + magnetW/2 + 40, cy + i * 15);
+        ctx.stroke();
+    }
+
+    // Calculate EMK
+    const distToCoil = coilX - mx;
+    const flux = B0 * Math.exp(-distToCoil * distToCoil / 8000) * 0.01;
+    const prevFlux = emkHistory.length > 0 ? emkHistory[emkHistory.length - 1].flux : flux;
+    const dt = 0.016;
+    const emk = -N * (flux - prevFlux) / dt;
+    emkHistory.push({ flux, emk, t: faradayTime });
+    if (emkHistory.length > 200) emkHistory.shift();
+
+    document.getElementById('farResult').innerHTML =
+        `<strong>EMK:</strong> ${(emk * 1000).toFixed(2)} mV<br>` +
+        `<strong>Akı (Φ):</strong> ${(flux * 1e6).toFixed(2)} μWb<br>` +
+        `<strong>Mesafe:</strong> ${(distToCoil * 0.01).toFixed(2)} m`;
+
+    // EMK Graph
+    const gx = 50, gy = 300, gw = W - 100, gh = 120;
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ctx.fillRect(gx, gy, gw, gh);
+    ctx.strokeStyle = '#555'; ctx.lineWidth = 1;
+    ctx.strokeRect(gx, gy, gw, gh);
+
+    // Zero line
+    ctx.strokeStyle = '#444'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(gx, gy + gh/2); ctx.lineTo(gx + gw, gy + gh/2); ctx.stroke();
+
+    // EMK curve
+    if (emkHistory.length > 1) {
+        ctx.beginPath();
+        ctx.strokeStyle = '#e94560'; ctx.lineWidth = 2;
+        const maxEmk = Math.max(...emkHistory.map(h => Math.abs(h.emk)), 0.001);
+        for (let i = 0; i < emkHistory.length; i++) {
+            const x = gx + (i / (emkHistory.length - 1)) * gw;
+            const y = gy + gh/2 - (emkHistory[i].emk / maxEmk) * gh/2 * 0.8;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+    }
+
+    // Graph labels
+    ctx.fillStyle = '#888'; ctx.font = '11px Segoe UI';
+    ctx.textAlign = 'left';
+    ctx.fillText('EMK', gx + 5, gy + 15);
+    ctx.fillText('⬆ +', gx + 5, gy + 30);
+    ctx.fillText('⬇ −', gx + 5, gy + gh - 5);
+    ctx.textAlign = 'center';
+    ctx.fillText('Zaman →', gx + gw/2, gy + gh + 15);
+
+    // Title
+    ctx.fillStyle = '#00d2ff'; ctx.font = 'bold 16px Segoe UI'; ctx.textAlign = 'left';
+    ctx.fillText('Faraday İndüksiyon Yasası', 15, 25);
+
+    // Galvanometre indicator
+    const gInd = Math.min(Math.max(emk * 500, -1), 1);
+    const indX = coilX + coilW/2 + 40;
+    ctx.beginPath(); ctx.arc(indX, cy, 15, 0, Math.PI * 2);
+    ctx.fillStyle = '#1a1a2e'; ctx.fill();
+    ctx.strokeStyle = '#00d2ff'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.strokeStyle = '#e94560'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(indX, cy);
+    ctx.lineTo(indX + 12 * Math.sin(gInd * Math.PI / 2), cy - 12 * Math.cos(gInd * Math.PI / 2));
+    ctx.stroke();
+    ctx.fillStyle = '#888'; ctx.font = '10px Segoe UI'; ctx.textAlign = 'center';
+    ctx.fillText('G', indX, cy + 28);
+}
+
+function animateFaraday() {
+    if (!faradayRunning) return;
+    const speed = parseFloat(document.getElementById('farSpeed').value);
+    faradayTime += 0.016;
+
+    // Oscillate magnet
+    faradayMagnetX = Math.sin(faradayTime * speed) * 120;
+
+    drawFaraday();
+    faradayAnimId = requestAnimationFrame(animateFaraday);
+}
+
+// ===================== INIT =====================
+updateCoulomb();
+</script>
+
+</body>
+</html>
